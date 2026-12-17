@@ -1,7 +1,7 @@
 {
   "url": "https://yoast.com/",
   "origin": "https://yoast.com",
-  "auditedAt": 1793692525960,
+  "auditedAt": 1794218984732,
   "robots": {
     "status": "pass",
     "exists": true,
@@ -228,5 +228,153 @@
       "signals": [],
       "level": "low"
     }
+  },
+  "site": {
+    "auditedAt": 1794218994151,
+    "source": "mixed",
+    "pages": [
+      {
+        "url": "https://yoast.com/",
+        "httpStatus": 200,
+        "title": "SEO for everyone &#8226; Yoast",
+        "visibleChars": 9346,
+        "htmlChars": 224155,
+        "csrLevel": "low",
+        "jsonldTypes": [
+          "Brand",
+          "BreadcrumbList",
+          "ImageObject",
+          "Organization",
+          "WebPage",
+          "WebSite"
+        ]
+      },
+      {
+        "url": "https://yoast.com/shop",
+        "httpStatus": 200,
+        "title": "Browse the Yoast Shop &#8226; Yoast",
+        "visibleChars": 12210,
+        "htmlChars": 231354,
+        "csrLevel": "low",
+        "jsonldTypes": [
+          "Brand",
+          "BreadcrumbList",
+          "CollectionPage",
+          "ImageObject",
+          "ItemList",
+          "Organization"
+        ]
+      },
+      {
+        "url": "https://yoast.com/academy",
+        "httpStatus": 200,
+        "title": "Online SEO training &amp; courses from Yoast SEO academy",
+        "visibleChars": 8257,
+        "htmlChars": 191327,
+        "csrLevel": "low",
+        "jsonldTypes": [
+          "Brand",
+          "BreadcrumbList",
+          "CollectionPage",
+          "ImageObject",
+          "ItemList",
+          "Organization"
+        ]
+      },
+      {
+        "url": "https://yoast.com/developer-blog",
+        "httpStatus": 200,
+        "title": "Developer blog Archive &#8226; Yoast",
+        "visibleChars": 7821,
+        "htmlChars": 179196,
+        "csrLevel": "low",
+        "jsonldTypes": [
+          "Brand",
+          "BreadcrumbList",
+          "CollectionPage",
+          "ImageObject",
+          "Organization",
+          "WebSite"
+        ]
+      },
+      {
+        "url": "https://yoast.com/jobs",
+        "httpStatus": 200,
+        "title": "Job openings at Yoast",
+        "visibleChars": 3047,
+        "htmlChars": 161869,
+        "csrLevel": "low",
+        "jsonldTypes": [
+          "Brand",
+          "BreadcrumbList",
+          "ImageObject",
+          "Organization",
+          "WebPage",
+          "WebSite"
+        ]
+      },
+      {
+        "url": "https://yoast.com/features/video-seo",
+        "httpStatus": 200,
+        "title": "Video SEO Plugin for WordPress • Yoast",
+        "visibleChars": 7892,
+        "htmlChars": 199340,
+        "csrLevel": "low",
+        "jsonldTypes": [
+          "Question",
+          "Brand",
+          "BreadcrumbList",
+          "FAQPage",
+          "ImageObject",
+          "Organization"
+        ]
+      },
+      {
+        "url": "https://yoast.com/holistic-seo",
+        "httpStatus": 200,
+        "title": "Holistic SEO: Improve all aspects of your website &#8226; Yoast",
+        "visibleChars": 12099,
+        "htmlChars": 191670,
+        "csrLevel": "low",
+        "jsonldTypes": [
+          "Article",
+          "Brand",
+          "BreadcrumbList",
+          "ImageObject",
+          "Organization",
+          "Person"
+        ]
+      },
+      {
+        "url": "https://yoast.com/academy/yoast-seo-wordpress-training",
+        "httpStatus": 200,
+        "title": "Free Yoast SEO plugin course for beginners | Yoast",
+        "visibleChars": 9142,
+        "htmlChars": 215872,
+        "csrLevel": "low",
+        "jsonldTypes": [
+          "Question",
+          "Brand",
+          "BreadcrumbList",
+          "Course",
+          "FAQPage",
+          "ImageObject"
+        ]
+      }
+    ],
+    "stats": {
+      "sampled": 8,
+      "ok": 8,
+      "csr": {
+        "low": 8,
+        "medium": 0,
+        "high": 0
+      },
+      "jsonldCoverage": 100,
+      "avgVisibleChars": 8727
+    },
+    "suggestions": [
+      "抽检页面服务端正文充足、结构化数据覆盖良好，整站对 AI 爬虫友好"
+    ]
   }
 }
