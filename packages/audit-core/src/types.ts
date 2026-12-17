@@ -130,6 +130,44 @@ export interface AuditReport {
   jsonLd: JsonLdCheck;
   probe: ProbeCheck;
   csr: CsrCheck;
+  // Optional site-wide sampled audit (web edition, user-triggered secondary
+  // action). Old archived reports simply don't carry the field.
+  site?: SiteAuditResult;
+}
+
+// ---------- Site-wide sampled audit (web edition) ----------
+
+export interface SitePageSample {
+  url: string;
+  // 0 = the page could not be fetched at all (network/timeout).
+  httpStatus: number;
+  title?: string;
+  // Server-visible text volume — what non-JS AI crawlers see.
+  visibleChars: number;
+  htmlChars: number;
+  // "unknown" when the page fetch failed (level is meaningless then).
+  csrLevel: CsrEstimate["level"] | "unknown";
+  // Distinct JSON-LD @type values found on the page (capped list).
+  jsonldTypes: string[];
+  error?: string;
+}
+
+export type SiteAuditSource = "sitemap" | "links" | "mixed" | "homepage-only";
+
+export interface SiteAuditResult {
+  auditedAt: number;
+  // Where the sampled URLs came from.
+  source: SiteAuditSource;
+  pages: SitePageSample[];
+  stats: {
+    sampled: number;
+    ok: number;
+    csr: { low: number; medium: number; high: number };
+    // Share of OK pages carrying at least one JSON-LD @type, 0-100.
+    jsonldCoverage: number;
+    avgVisibleChars: number;
+  };
+  suggestions: string[];
 }
 
 // ---------- v1.1: score history (chrome.storage.local) ----------

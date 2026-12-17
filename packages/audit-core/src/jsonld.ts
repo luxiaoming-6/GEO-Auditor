@@ -63,3 +63,18 @@ export function parseJsonLdBlocks(rawBlocks: string[]): JsonLdCheck {
     typeCounts,
   };
 }
+
+// ---------- HTML-side extraction (DOM-less runtimes) ----------
+
+// Regex extraction of <script type="application/ld+json"> blocks for
+// environments without DOMParser (the web edition's edge runtime). Matches
+// the extension collector's selector semantics, tolerant of quote style and
+// attribute spacing.
+const JSONLD_SCRIPT_RE =
+  /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi;
+
+export function extractJsonLdBlocksFromHtml(html: string): string[] {
+  return [...html.matchAll(JSONLD_SCRIPT_RE)]
+    .map((m) => m[1].trim())
+    .filter((raw) => raw !== "");
+}
