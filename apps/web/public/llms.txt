@@ -7,3 +7,9 @@
 - [首页](https://geo.botgaze.top/)：免费 GEO 检测工具入口，输入网址即可检测 AI 引用友好度
 - [检测报告列表](https://geo.botgaze.top/reports)：已收录网站的 GEO 检测报告汇总
 - [报告示例](https://geo.botgaze.top/reports/yoast.com)：GEO 检测报告结构说明，展示评分与五项检测详情
+
+## Guides
+
+- [llms.txt 编写指南](https://geo.botgaze.top/guides/llms-txt)：llms.txt 的格式规范、可直接套用的示例与部署方法
+- [AI 爬虫 robots.txt 指南](https://geo.botgaze.top/guides/ai-crawlers-robots)：GPTBot、ClaudeBot 等 AI 爬虫的分类、robots.txt 写法与放行策略
+- [CSR 空壳修复指南](https://geo.botgaze.top/guides/csr-vs-ssr)：为什么 AI 爬虫看不到你的内容，以及按框架给出的 SSR/SSG 修复方案

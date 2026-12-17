@@ -453,3 +453,110 @@ footer {
   color: var(--muted);
   margin: 0;
 }
+
+/* Site-wide sampled audit (全站抽检) */
+
+.site-url {
+  max-width: 280px;
+  overflow-wrap: anywhere;
+}
+
+.site-card .share-button {
+  margin-top: 4px;
+}
+
+/* Guides (优化指南) */
+
+.guides-list {
+  display: grid;
+  gap: 14px;
+  margin: 26px 0;
+}
+
+.guide-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+
+.guide-card h2 {
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+
+.guide-card h2 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.guide-card h2 a:hover {
+  color: var(--accent);
+}
+
+.guide-card p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+}
+
+.article .guide-body h2 {
+  font-size: 19px;
+  margin: 28px 0 10px;
+}
+
+.article .guide-body p,
+.article .guide-body li {
+  font-size: 15px;
+}
+
+.article .guide-body ul,
+.article .guide-body ol {
+  padding-left: 22px;
+  font-size: 14px;
+}
+
+.article .guide-body li {
+  margin-bottom: 6px;
+}
+
+.article .guide-body code {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 13px;
+}
+
+.cta-box {
+  background: var(--card);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin: 30px 0;
+  font-size: 15px;
+}
+
+.cta-box a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.cta-box a:hover {
+  text-decoration: underline;
+}
+
+.article .related ul {
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.article .related a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.article .related a:hover {
+  text-decoration: underline;
+}

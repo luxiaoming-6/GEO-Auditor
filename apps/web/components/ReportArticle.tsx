@@ -42,7 +42,7 @@ const CATEGORY_TEXT: Record<BotResult["category"], string> = {
   other: "其他",
 };
 
-const LEVEL_TEXT = { low: "充足", medium: "偏少", high: "疑似空壳" } as const;
+const LEVEL_TEXT = { low: "充足", medium: "偏少", high: "疑似空壳", unknown: "失败" } as const;
 
 function StatusBadge({ status }: { status: CheckStatus }) {
   return <span className={`badge ${status}`}>{STATUS_TEXT[status]}</span>;
@@ -250,6 +250,80 @@ export default function ReportArticle({ stored }: { stored: StoredReportWithScor
           </p>
         )}
       </section>
+
+      {report.site && (
+        <section className="card">
+          <header>
+            <h2>全站抽检概览</h2>
+            <StatusBadge
+              status={
+                report.site.stats.ok === 0 || report.site.stats.csr.high > 0
+                  ? "fail"
+                  : report.site.stats.csr.medium > 0
+                    ? "warn"
+                    : "pass"
+              }
+            />
+          </header>
+          <p className="muted">
+            抽样口径：从 sitemap 与首页内链抽取至多 8 个同域页面（并发 ≤
+            2），统计 AI 爬虫（不执行 JS）可见正文。抽检时间：
+            {formatCnDateTime(report.site.auditedAt)}。
+          </p>
+          <div className="breakdown">
+            <span className="chip">
+              抽样<b>{report.site.stats.sampled}</b>
+            </span>
+            <span className="chip">
+              成功<b>{report.site.stats.ok}</b>
+            </span>
+            <span className="chip">
+              正文充足<b>{report.site.stats.csr.low}</b>
+            </span>
+            <span className="chip">
+              正文偏少<b>{report.site.stats.csr.medium}</b>
+            </span>
+            <span className="chip">
+              疑似空壳<b>{report.site.stats.csr.high}</b>
+            </span>
+            <span className="chip">
+              JSON-LD 覆盖<b>{report.site.stats.jsonldCoverage}%</b>
+            </span>
+            <span className="chip">
+              正文均值<b>{report.site.stats.avgVisibleChars}</b>
+            </span>
+          </div>
+          {report.site.suggestions.length > 0 && (
+            <ul className="signals">
+              {report.site.suggestions.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ul>
+          )}
+          <table>
+            <thead>
+              <tr>
+                <th>页面</th>
+                <th>状态</th>
+                <th>可见正文</th>
+                <th>档位</th>
+                <th>JSON-LD</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.site.pages.map((p) => (
+                <tr key={p.url}>
+                  <td className="site-url">{p.url.replace(/^https?:\/\//, "")}</td>
+                  <td className="muted">{p.error ?? `HTTP ${p.httpStatus}`}</td>
+                  <td className="muted">{p.csrLevel === "unknown" ? "—" : p.visibleChars}</td>
+                  <td>{LEVEL_TEXT[p.csrLevel]}</td>
+                  <td className="muted">{p.jsonldTypes.length > 0 ? p.jsonldTypes.join("、") : "无"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <PremiumTeaser domain={domain} />
 

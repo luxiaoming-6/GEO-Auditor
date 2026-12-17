@@ -106,6 +106,24 @@ function StaticContent() {
           </div>
         ))}
       </section>
+
+      <section className="static-content">
+        <h2>延伸阅读：GEO 优化指南</h2>
+        <ul>
+          <li>
+            <a href="/guides/llms-txt">llms.txt 是什么、怎么写</a>
+            ：面向 AI 的站点说明文件——格式规范、可直接套用的示例与部署方法。
+          </li>
+          <li>
+            <a href="/guides/ai-crawlers-robots">AI 爬虫 robots.txt 完全指南</a>
+            ：GPTBot、ClaudeBot、PerplexityBot 等爬虫的分类与放行策略，附可复制配置。
+          </li>
+          <li>
+            <a href="/guides/csr-vs-ssr">CSR 空壳：为什么 AI 看不到你的内容</a>
+            ：AI 爬虫不执行 JavaScript——自查方法与按框架的 SSR/SSG 修复方案。
+          </li>
+        </ul>
+      </section>
     </>
   );
 }

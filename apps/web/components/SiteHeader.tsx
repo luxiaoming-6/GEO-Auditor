@@ -11,6 +11,7 @@ export default function SiteHeader() {
         <nav>
           <Link href="/">首页</Link>
           <Link href="/reports">检测报告</Link>
+          <Link href="/guides">优化指南</Link>
         </nav>
       </div>
     </header>

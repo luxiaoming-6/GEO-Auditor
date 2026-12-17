@@ -8,6 +8,8 @@ import {
   type BotResult,
   type CheckStatus,
   type ProbeVerdict,
+  type SiteAuditResult,
+  type SitePageSample,
 } from "@geo-auditor/audit-core";
 import { reportUrl } from "../lib/siteUrl";
 import { trackEvent } from "../lib/analytics";
@@ -39,6 +41,74 @@ const CATEGORY_TEXT: Record<BotResult["category"], string> = {
   user: "用户",
   other: "其他",
 };
+
+const SITE_LEVEL_TEXT = {
+  low: "充足",
+  medium: "偏少",
+  high: "疑似空壳",
+  unknown: "失败",
+} as const;
+
+// Status badge for the site-wide section: any suspected shell page fails,
+// thin pages warn, everything healthy passes.
+function siteStatus(site: SiteAuditResult): CheckStatus {
+  if (site.stats.ok === 0 || site.stats.csr.high > 0) return "fail";
+  if (site.stats.csr.medium > 0) return "warn";
+  return "pass";
+}
+
+function SiteSummary({ site }: { site: SiteAuditResult }) {
+  return (
+    <>
+      <div className="breakdown">
+        <span className="chip">抽样<b>{site.stats.sampled}</b></span>
+        <span className="chip">成功<b>{site.stats.ok}</b></span>
+        <span className="chip">正文充足<b>{site.stats.csr.low}</b></span>
+        <span className="chip">正文偏少<b>{site.stats.csr.medium}</b></span>
+        <span className="chip">疑似空壳<b>{site.stats.csr.high}</b></span>
+        <span className="chip">JSON-LD 覆盖<b>{site.stats.jsonldCoverage}%</b></span>
+        <span className="chip">正文均值<b>{site.stats.avgVisibleChars}</b></span>
+      </div>
+      {site.suggestions.length > 0 && (
+        <ul className="suggestions">
+          {site.suggestions.map((s, i) => (
+            <li key={i}>{s}</li>
+          ))}
+        </ul>
+      )}
+      <table>
+        <thead>
+          <tr>
+            <th>页面</th>
+            <th>状态</th>
+            <th>可见正文</th>
+            <th>档位</th>
+            <th>JSON-LD</th>
+          </tr>
+        </thead>
+        <tbody>
+          {site.pages.map((p: SitePageSample) => (
+            <tr key={p.url}>
+              <td className="muted site-url">{p.url.replace(/^https?:\/\//, "")}</td>
+              <td className="muted">{p.error ?? `HTTP ${p.httpStatus}`}</td>
+              <td className="muted">{p.csrLevel === "unknown" ? "—" : p.visibleChars}</td>
+              <td>
+                <span
+                  className={`badge ${
+                    p.csrLevel === "low" ? "pass" : p.csrLevel === "medium" ? "warn" : "fail"
+                  }`}
+                >
+                  {SITE_LEVEL_TEXT[p.csrLevel]}
+                </span>
+              </td>
+              <td className="muted">{p.jsonldTypes.length > 0 ? p.jsonldTypes.join("、") : "无"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
 
 function StatusBadge({ status }: { status: CheckStatus }) {
   return <span className={`badge ${status}`}>{STATUS_TEXT[status]}</span>;
@@ -85,6 +155,10 @@ export default function AuditApp({
   const [error, setError] = useState("");
   const [report, setReport] = useState<AuditReport | null>(null);
   const [shareTip, setShareTip] = useState("");
+  // Site-wide sampled audit (secondary action on top of a finished report).
+  const [site, setSite] = useState<SiteAuditResult | null>(null);
+  const [siteLoading, setSiteLoading] = useState(false);
+  const [siteError, setSiteError] = useState("");
   const autoStarted = useRef(false);
 
   async function startAudit(rawUrl: string) {
@@ -92,6 +166,8 @@ export default function AuditApp({
     setError("");
     setReport(null);
     setShareTip("");
+    setSite(null);
+    setSiteError("");
     try {
       const res = await fetch("/api/audit", {
         method: "POST",
@@ -159,6 +235,44 @@ export default function AuditApp({
       setTimeout(() => setShareTip(""), 2000);
     } catch {
       // User cancelled the share sheet — nothing to show.
+    }
+  }
+
+  // Site-wide sampled audit: reuses the audited URL, merges the result into
+  // the dev archive so the static report article gains the site section too.
+  async function startSiteAudit() {
+    if (!report || siteLoading) return;
+    setSiteLoading(true);
+    setSiteError("");
+    try {
+      const res = await fetch("/api/audit-site", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: report.url }),
+      });
+      const data = (await res.json()) as
+        | { ok: true; site: SiteAuditResult }
+        | { ok: false; error: string };
+      if (!data.ok) {
+        setSiteError(data.error);
+      } else {
+        setSite(data.site);
+        if (process.env.NODE_ENV === "development") {
+          try {
+            await fetch("/api/save-report", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ ...report, site: data.site }),
+            });
+          } catch {
+            // Archiving is best-effort; never block the result.
+          }
+        }
+      }
+    } catch {
+      setSiteError("请求失败，请稍后重试");
+    } finally {
+      setSiteLoading(false);
     }
   }
 
@@ -349,6 +463,29 @@ export default function AuditApp({
               </>
             )}
           </Card>
+
+          <section className="card site-card">
+            <header>
+              <h2>全站抽检</h2>
+              {site && <StatusBadge status={siteStatus(site)} />}
+            </header>
+            <p className="muted">
+              从 sitemap 与首页内链抽取至多 8 个同域页面（并发 ≤
+              2），估算整站对 AI 爬虫的可见度，约需 20–60 秒；结果独立展示，不计入上方单页评分。
+            </p>
+            {site === null && (
+              <button
+                type="button"
+                className="share-button"
+                onClick={startSiteAudit}
+                disabled={siteLoading}
+              >
+                {siteLoading ? "抽检中…" : "开始全站抽检"}
+              </button>
+            )}
+            {siteError !== "" && <div className="error-card">{siteError}</div>}
+            {site && <SiteSummary site={site} />}
+          </section>
 
           {showPremium && (
             <PremiumTeaser domain={new URL(report.url).hostname} />

@@ -14,9 +14,17 @@ import {
   buildCsrEstimate,
   buildLlmsTxtCheck,
   buildRobotsCheck,
+  buildSiteAuditSummary,
+  buildSitePageSample,
   classifyProbe,
   describeDiff,
+  extractInternalLinks,
+  extractJsonLdBlocksFromHtml,
+  normalizeSampleUrl,
   parseJsonLdBlocks,
+  parseRobotsSitemaps,
+  parseSitemapLocs,
+  pickSamplePages,
   type AuditReport,
   type CsrCheck,
   type JsonLdCheck,
@@ -25,6 +33,8 @@ import {
   type ProbeCheck,
   type ProbeResult,
   type RobotsFetchOutcome,
+  type SiteAuditResult,
+  type SitePageSample,
 } from "@geo-auditor/audit-core";
 
 export const FETCH_TIMEOUT_MS = 10_000;
@@ -93,17 +103,6 @@ async function fetchLlmsTxtCheck(url: URL) {
     outcome = { fetchError: errorText(err) };
   }
   return buildLlmsTxtCheck(outcome);
-}
-
-// Same selector semantics as the extension collector's
-// `script[type="application/ld+json"]`, tolerant of quote style and spacing.
-const JSONLD_SCRIPT_RE =
-  /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi;
-
-function extractJsonLdBlocks(html: string): string[] {
-  return [...html.matchAll(JSONLD_SCRIPT_RE)]
-    .map((m) => m[1].trim())
-    .filter((raw) => raw !== "");
 }
 
 async function probeCheck(
@@ -191,7 +190,7 @@ export async function runWebAudit(url: URL): Promise<AuditReport> {
       error: `页面读取失败（${page.fetchError}）`,
     };
   } else {
-    jsonLd = parseJsonLdBlocks(extractJsonLdBlocks(page.body));
+    jsonLd = parseJsonLdBlocks(extractJsonLdBlocksFromHtml(page.body));
   }
 
   const probe = await probeCheck(url.href, page);
@@ -216,4 +215,87 @@ export async function runWebAudit(url: URL): Promise<AuditReport> {
       : buildCsrEstimate(page.body);
 
   return { url: url.href, origin: url.origin, auditedAt: Date.now(), robots, llmsTxt, jsonLd, probe, csr };
+}
+
+// ---------- Site-wide sampled audit ----------
+//
+// Secondary, user-triggered action (POST /api/audit-site): discover candidate
+// URLs from robots.txt sitemaps + homepage internal links, sample at most 8
+// same-host pages, fetch with bounded concurrency (<=2) to stay polite to WAFs
+// (the rolled-back 2026-10-30 inline sampling tripped rate limits at ~14
+// parallel requests), and summarize what non-JS AI crawlers would see.
+
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    for (;;) {
+      const i = next++;
+      if (i >= items.length) return;
+      out[i] = await fn(items[i]);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
+const SITE_SAMPLE_LIMIT = 8;
+const SITE_FETCH_CONCURRENCY = 2;
+
+export async function runSiteAudit(url: URL): Promise<SiteAuditResult> {
+  const homepageUrl = `${url.origin}${url.pathname === "/" ? "/" : url.pathname}`;
+
+  // robots.txt (sitemap discovery) + homepage (internal-link discovery) in
+  // parallel; both feed the same candidate pool.
+  const [robotsRes, homeRes] = await Promise.all([
+    fetchWithTimeout(`${url.origin}/robots.txt`, BASELINE_UA).catch(
+      (err): { fetchError: string } => ({ fetchError: errorText(err) }),
+    ),
+    fetchWithTimeout(homepageUrl, BASELINE_UA).catch(
+      (err): { fetchError: string } => ({ fetchError: errorText(err) }),
+    ),
+  ]);
+
+  const sitemapUrls = "body" in robotsRes ? parseRobotsSitemaps(robotsRes.body) : [];
+  let sitemapLocs: string[] = [];
+  if (sitemapUrls.length > 0) {
+    try {
+      const sm = await fetchWithTimeout(sitemapUrls[0], BASELINE_UA);
+      if (sm.httpStatus >= 200 && sm.httpStatus < 300) {
+        sitemapLocs = parseSitemapLocs(sm.body);
+      }
+    } catch {
+      // Sitemap discovery is best-effort; homepage links remain as fallback.
+    }
+  }
+
+  const homepageHtml =
+    "body" in homeRes && homeRes.httpStatus >= 200 && homeRes.httpStatus < 300 ? homeRes.body : "";
+  const internalLinks = homepageHtml !== "" ? extractInternalLinks(homepageHtml, homepageUrl) : [];
+
+  const { urls, source } = pickSamplePages(homepageUrl, sitemapLocs, internalLinks, SITE_SAMPLE_LIMIT);
+  const homeKey = normalizeSampleUrl(homepageUrl);
+
+  const pages: SitePageSample[] = await mapLimit(urls, SITE_FETCH_CONCURRENCY, async (candidate) => {
+    // Reuse the already-fetched homepage HTML instead of hitting the site again.
+    if (candidate === homeKey && homepageHtml !== "" && "body" in homeRes) {
+      return buildSitePageSample(candidate, homeRes.httpStatus, homepageHtml);
+    }
+    try {
+      const res = await fetchWithTimeout(candidate, BASELINE_UA);
+      return buildSitePageSample(candidate, res.httpStatus, res.body);
+    } catch (err) {
+      return {
+        url: candidate,
+        httpStatus: 0,
+        visibleChars: 0,
+        htmlChars: 0,
+        csrLevel: "unknown" as const,
+        jsonldTypes: [],
+        error: errorText(err),
+      };
+    }
+  });
+
+  return buildSiteAuditSummary(pages, source, Date.now());
 }
